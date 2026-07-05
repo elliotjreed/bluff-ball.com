@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+<channel>
+<title>BBC Sport - Football</title>
+<link>https://www.bbc.co.uk/sport/football</link>
+<description>The latest football news, results, fixtures, blogs, video and audio from around the world, brought to you by BBC Sport.</description>
+<language>en-gb</language>
+<lastBuildDate>Wed, 01 Jul 2026 12:00:00 GMT</lastBuildDate>
+<copyright>Copyright: (C) British Broadcasting Corporation, see http://www.bbc.co.uk/terms/additional_rss.shtml for terms and conditions of reuse.</copyright>
+<ttl>15</ttl>
+<atom:link href="https://feeds.bbci.co.uk/sport/football/rss.xml" rel="self" type="application/rss+xml"/>
+<item>
+<title>Arsenal beat Chelsea in dramatic derby finish</title>
+<description>Arsenal secured a last-gasp victory over Chelsea thanks to a stoppage-time winner.</description>
+<link>https://www.bbc.co.uk/sport/football/12345678</link>
+<guid isPermaLink="false">https://www.bbc.co.uk/sport/football/12345678</guid>
+<pubDate>Wed, 01 Jul 2026 11:30:00 GMT</pubDate>
+</item>
+<item>
+<title>Wenger &amp; Walcott: What might have been</title>
+<description>A look back at one of the most debated substitutions in Arsenal history.</description>
+<link>https://www.bbc.co.uk/sport/football/23456789</link>
+<guid isPermaLink="false">https://www.bbc.co.uk/sport/football/23456789</guid>
+<pubDate>Wed, 01 Jul 2026 10:15:00 GMT</pubDate>
+</item>
+<item>
+<title>Manchester City sack manager after poor run of form</title>
+<description>City part ways with their head coach following a run of five defeats.</description>
+<link>https://www.bbc.co.uk/sport/football/34567890</link>
+<pubDate>Wed, 01 Jul 2026 09:00:00 GMT</pubDate>
+</item>
+</channel>
+</rss>
