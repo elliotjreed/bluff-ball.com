@@ -31,13 +31,14 @@ export function parseFeed(xml: string): FeedArticle[] {
       const title = typeof item.title === "string" ? item.title : undefined;
       const link = typeof item.link === "string" ? item.link : undefined;
       const pubDate = typeof item.pubDate === "string" ? item.pubDate : "";
+      const description = typeof item.description === "string" ? item.description : "";
       const guid = typeof item.guid === "string" ? item.guid : (item.guid?.["#text"] ?? link);
 
       if (!title || !link || !guid) {
         return undefined;
       }
 
-      return { guid, title, link, pubDate };
+      return { guid, title, link, pubDate, description };
     })
     .filter((article): article is FeedArticle => article !== undefined);
 }

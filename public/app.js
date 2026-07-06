@@ -1,9 +1,8 @@
-const ALL_STORIES_VALUE = "";
-
 const FALLBACK_TOPICS = [
   {
     id: "fallback-classics",
     headline: "A classic bluff, suitable for any occasion",
+    summary: "A classic bluff, suitable for any occasion",
     phrases: [
       "Did you see that ludicrous display last night?",
       "What was Wenger thinking, sending Walcott on that early?",
@@ -12,11 +11,19 @@ const FALLBACK_TOPICS = [
   },
 ];
 
+const DEFAULT_PHRASES = [
+  "Did you see that ludicrous display last night?",
+  "What was Wenger doing sending Walcott on that early?",
+  "Thing about Arsenal, they always try and walk it in.",
+];
+
 const REVEAL_DELAY_MS = 220;
 
 const phraseList = document.getElementById("phrase-list");
 const hitCount = document.getElementById("hit-count");
-const matchSelect = document.getElementById("match-select");
+const dropdownTrigger = document.getElementById("story-dropdown-trigger");
+const dropdownTriggerText = dropdownTrigger.querySelector(".story-dropdown-trigger-text");
+const dropdownList = document.getElementById("story-dropdown-list");
 const headTemplate = document.getElementById("avatar-head");
 const ballTemplate = document.getElementById("avatar-ball");
 
@@ -58,31 +65,169 @@ function renderPhrases(phrases) {
   });
 }
 
-function renderSelectedStory() {
-  if (matchSelect.value === ALL_STORIES_VALUE) {
-    renderPhrases(topics.flatMap((topic) => topic.phrases));
-    return;
+function ordinalSuffix(day) {
+  if (day % 10 === 1 && day !== 11) return "st";
+  if (day % 10 === 2 && day !== 12) return "nd";
+  if (day % 10 === 3 && day !== 13) return "rd";
+  return "th";
+}
+
+function formatOrdinalDate(pubDate) {
+  const date = new Date(pubDate);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
   }
 
-  const selected = topics.find((topic) => topic.id === matchSelect.value);
-  renderPhrases(selected ? selected.phrases : []);
+  const day = date.getUTCDate();
+  const month = date.toLocaleString("en-GB", { month: "long", timeZone: "UTC" });
+  const year = date.getUTCFullYear();
+
+  return `${day}${ordinalSuffix(day)} ${month} ${year}`;
+}
+
+function optionLabel(topic) {
+  const date = formatOrdinalDate(topic.pubDate);
+
+  return date ? `${topic.summary}, ${date}` : topic.summary;
 }
 
 function populateMatchMenu() {
-  matchSelect.replaceChildren();
-
-  const allOption = document.createElement("option");
-  allOption.value = ALL_STORIES_VALUE;
-  allOption.textContent = "All recent stories";
-  matchSelect.append(allOption);
+  dropdownList.replaceChildren();
 
   topics.forEach((topic) => {
-    const option = document.createElement("option");
-    option.value = topic.id;
-    option.textContent = topic.headline;
-    matchSelect.append(option);
+    const option = document.createElement("li");
+    option.className = "story-dropdown-option";
+    option.setAttribute("role", "option");
+    option.setAttribute("tabindex", "-1");
+    option.dataset.topicId = topic.id;
+    option.textContent = optionLabel(topic);
+    dropdownList.append(option);
   });
 }
+
+function getOptionElements() {
+  return Array.from(dropdownList.querySelectorAll(".story-dropdown-option"));
+}
+
+function isDropdownOpen() {
+  return !dropdownList.hidden;
+}
+
+function openDropdown() {
+  if (isDropdownOpen()) {
+    return;
+  }
+
+  dropdownList.hidden = false;
+  dropdownTrigger.setAttribute("aria-expanded", "true");
+
+  const options = getOptionElements();
+  const current =
+    options.find((option) => option.classList.contains("story-dropdown-option--selected")) ??
+    options[0];
+
+  current?.focus();
+}
+
+function closeDropdown({ refocusTrigger = false } = {}) {
+  if (!isDropdownOpen()) {
+    return;
+  }
+
+  dropdownList.hidden = true;
+  dropdownTrigger.setAttribute("aria-expanded", "false");
+
+  if (refocusTrigger) {
+    dropdownTrigger.focus();
+  }
+}
+
+function selectTopic(topic) {
+  getOptionElements().forEach((option) => {
+    option.classList.toggle(
+      "story-dropdown-option--selected",
+      option.dataset.topicId === topic.id,
+    );
+  });
+
+  dropdownTriggerText.textContent = optionLabel(topic);
+  renderPhrases(topic.phrases);
+  closeDropdown({ refocusTrigger: true });
+}
+
+function selectTopicById(topicId) {
+  const topic = topics.find((candidate) => candidate.id === topicId);
+
+  if (topic) {
+    selectTopic(topic);
+  }
+}
+
+function focusOptionByOffset(offset) {
+  const options = getOptionElements();
+
+  if (options.length === 0) {
+    return;
+  }
+
+  const currentIndex = options.indexOf(document.activeElement);
+  const nextIndex =
+    currentIndex === -1
+      ? 0
+      : (currentIndex + offset + options.length) % options.length;
+
+  options[nextIndex]?.focus();
+}
+
+dropdownTrigger.addEventListener("click", () => {
+  if (isDropdownOpen()) {
+    closeDropdown();
+  } else {
+    openDropdown();
+  }
+});
+
+dropdownTrigger.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openDropdown();
+  }
+});
+
+dropdownList.addEventListener("click", (event) => {
+  const option = event.target.closest(".story-dropdown-option");
+
+  if (option) {
+    selectTopicById(option.dataset.topicId);
+  }
+});
+
+dropdownList.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    focusOptionByOffset(1);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    focusOptionByOffset(-1);
+  } else if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    const option = document.activeElement;
+
+    if (option?.classList.contains("story-dropdown-option")) {
+      selectTopicById(option.dataset.topicId);
+    }
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    closeDropdown({ refocusTrigger: true });
+  }
+});
+
+document.addEventListener("click", (event) => {
+  if (isDropdownOpen() && !event.target.closest(".story-dropdown")) {
+    closeDropdown();
+  }
+});
 
 async function loadPhrases() {
   try {
@@ -99,7 +244,8 @@ async function loadPhrases() {
   }
 
   populateMatchMenu();
-  renderSelectedStory();
+  dropdownTriggerText.textContent = "Pick a recent story…";
+  renderPhrases(DEFAULT_PHRASES);
 }
 
 async function loadHitCount() {
@@ -116,8 +262,6 @@ async function loadHitCount() {
     hitCount.textContent = "??????";
   }
 }
-
-matchSelect.addEventListener("change", renderSelectedStory);
 
 loadPhrases();
 loadHitCount();

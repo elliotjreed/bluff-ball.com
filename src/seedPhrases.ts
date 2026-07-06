@@ -4,6 +4,7 @@ export const SEED_TOPICS: BluffTopic[] = [
   {
     id: "seed-classics",
     headline: "A classic bluff, suitable for any occasion",
+    summary: "A classic bluff, suitable for any occasion",
     link: "",
     pubDate: "",
     generatedAt: "",

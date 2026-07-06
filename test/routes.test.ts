@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app, runIngestion } from "../src/index";
 import { INGESTION_BATCH_SIZE } from "../src/ingestionBatch";
 import { getProcessedGuids, getTopics, markProcessed } from "../src/storage";
+import articleFixtureHtml from "./fixtures/bbc-article.html?raw";
 import fixtureXml from "./fixtures/bbc-football-rss.xml?raw";
 import largeFixtureXml from "./fixtures/bbc-football-rss-large.xml?raw";
 
-function anthropicResponse(topics: { id: string; phrases: string[] }[]) {
+function anthropicResponse(topics: { id: string; summary: string; phrases: string[] }[]) {
   return new Response(
     JSON.stringify({
       id: "msg_01ABC",
@@ -21,7 +22,7 @@ function anthropicResponse(topics: { id: string; phrases: string[] }[]) {
   );
 }
 
-function stubFetchFor(anthropicTopics: { id: string; phrases: string[] }[]) {
+function stubFetchFor(anthropicTopics: { id: string; summary: string; phrases: string[] }[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -33,6 +34,10 @@ function stubFetchFor(anthropicTopics: { id: string; phrases: string[] }[]) {
 
       if (url.includes("api.anthropic.com")) {
         return anthropicResponse(anthropicTopics);
+      }
+
+      if (url.includes("bbc.co.uk")) {
+        return new Response(articleFixtureHtml, { status: 200 });
       }
 
       throw new Error(`Unexpected fetch to ${url}`);
@@ -62,6 +67,7 @@ describe("GET /api/topics", () => {
         {
           id: "guid-1",
           headline: "Some headline",
+          summary: "A concise summary",
           link: "https://example.com",
           pubDate: "",
           generatedAt: "",
@@ -109,17 +115,76 @@ describe("runIngestion", () => {
     stubFetchFor([
       {
         id: "https://www.bbc.co.uk/sport/football/12345678",
+        summary: "Arsenal beat Chelsea in a dramatic derby.",
         phrases: ["Ludicrous, that.", "Never in a million years."],
       },
       {
         id: "https://www.bbc.co.uk/sport/football/23456789",
+        summary: "A look back at a debated Arsenal substitution.",
         phrases: ["They always walk it in."],
       },
       {
         id: "https://www.bbc.co.uk/sport/football/34567890",
+        summary: "Manchester City sack their manager.",
         phrases: ["Never a sacking, that."],
       },
     ]);
+
+    await runIngestion(env);
+
+    const stored = await getTopics(env.BLUFFBALL_KV);
+    expect(stored).toHaveLength(3);
+    expect(stored.flatMap((t) => t.phrases)).toContain("Ludicrous, that.");
+    expect(stored.map((t) => t.summary)).toContain("Arsenal beat Chelsea in a dramatic derby.");
+
+    const processed = await getProcessedGuids(env.BLUFFBALL_KV);
+    expect(processed.has("https://www.bbc.co.uk/sport/football/12345678")).toBe(true);
+  });
+
+  it("falls back to headline-only generation when an article's body fetch fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input.toString();
+
+        if (url.includes("feeds.bbci.co.uk")) {
+          return new Response(fixtureXml, { status: 200 });
+        }
+
+        if (url === "https://www.bbc.co.uk/sport/football/12345678") {
+          return new Response("", { status: 404 });
+        }
+
+        if (url.includes("bbc.co.uk")) {
+          return new Response(articleFixtureHtml, { status: 200 });
+        }
+
+        if (url.includes("api.anthropic.com")) {
+          const body = JSON.parse(String(init?.body)) as { messages: [{ content: string }] };
+          expect(body.messages[0].content).toContain("body: (no article text available)");
+
+          return anthropicResponse([
+            {
+              id: "https://www.bbc.co.uk/sport/football/12345678",
+              summary: "Arsenal beat Chelsea in a dramatic derby.",
+              phrases: ["Ludicrous, that."],
+            },
+            {
+              id: "https://www.bbc.co.uk/sport/football/23456789",
+              summary: "A look back at a debated Arsenal substitution.",
+              phrases: ["They always walk it in."],
+            },
+            {
+              id: "https://www.bbc.co.uk/sport/football/34567890",
+              summary: "Manchester City sack their manager.",
+              phrases: ["Never a sacking, that."],
+            },
+          ]);
+        }
+
+        throw new Error(`Unexpected fetch to ${url}`);
+      }),
+    );
 
     await runIngestion(env);
 
@@ -153,8 +218,16 @@ describe("runIngestion", () => {
           expect(requestedIds.length).toBeLessThanOrEqual(INGESTION_BATCH_SIZE);
 
           return anthropicResponse(
-            requestedIds.map((id) => ({ id, phrases: [`Bluff for ${id}`] })),
+            requestedIds.map((id) => ({
+              id,
+              summary: `Summary for ${id}`,
+              phrases: [`Bluff for ${id}`],
+            })),
           );
+        }
+
+        if (url.includes("bbc.co.uk")) {
+          return new Response(articleFixtureHtml, { status: 200 });
         }
 
         throw new Error(`Unexpected fetch to ${url}`);
@@ -172,6 +245,60 @@ describe("runIngestion", () => {
     expect(processed.has("https://www.bbc.co.uk/sport/football/100001")).toBe(true);
     expect(processed.has("https://www.bbc.co.uk/sport/football/100010")).toBe(true);
   });
+
+  it("keeps successfully generated batches when a different batch's AI call fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input.toString();
+
+        if (url.includes("feeds.bbci.co.uk")) {
+          return new Response(largeFixtureXml, { status: 200 });
+        }
+
+        if (url.includes("bbc.co.uk") && !url.includes("api.anthropic.com")) {
+          return new Response(articleFixtureHtml, { status: 200 });
+        }
+
+        if (url.includes("api.anthropic.com")) {
+          const body = JSON.parse(String(init?.body)) as { messages: [{ content: string }] };
+          const requestedIds = [...body.messages[0].content.matchAll(/id: (\S+)/g)].map(
+            (match) => match[1] as string,
+          );
+
+          if (requestedIds.some((id) => id.includes("100009") || id.includes("100010"))) {
+            return new Response("Internal error", { status: 500 });
+          }
+
+          return anthropicResponse(
+            requestedIds.map((id) => ({
+              id,
+              summary: `Summary for ${id}`,
+              phrases: [`Bluff for ${id}`],
+            })),
+          );
+        }
+
+        throw new Error(`Unexpected fetch to ${url}`);
+      }),
+    );
+
+    await runIngestion(env);
+
+    const stored = await getTopics(env.BLUFFBALL_KV);
+    expect(stored).toHaveLength(8);
+    expect(stored.map((t) => t.id)).not.toContain(
+      "https://www.bbc.co.uk/sport/football/100009",
+    );
+    expect(stored.map((t) => t.id)).not.toContain(
+      "https://www.bbc.co.uk/sport/football/100010",
+    );
+
+    const processed = await getProcessedGuids(env.BLUFFBALL_KV);
+    expect(processed.has("https://www.bbc.co.uk/sport/football/100001")).toBe(true);
+    expect(processed.has("https://www.bbc.co.uk/sport/football/100009")).toBe(false);
+    expect(processed.has("https://www.bbc.co.uk/sport/football/100010")).toBe(false);
+  }, 20000);
 
   it("does not regenerate topics for already-processed articles", async () => {
     await markProcessed(env.BLUFFBALL_KV, [
@@ -201,6 +328,7 @@ describe("runIngestion", () => {
         {
           id: "existing",
           headline: "Existing headline",
+          summary: "An existing summary",
           link: "",
           pubDate: "",
           generatedAt: "",
@@ -217,6 +345,7 @@ describe("runIngestion", () => {
       {
         id: "existing",
         headline: "Existing headline",
+        summary: "An existing summary",
         link: "",
         pubDate: "",
         generatedAt: "",

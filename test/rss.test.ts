@@ -12,7 +12,23 @@ describe("parseFeed", () => {
       title: "Arsenal beat Chelsea in dramatic derby finish",
       link: "https://www.bbc.co.uk/sport/football/12345678",
       pubDate: "Wed, 01 Jul 2026 11:30:00 GMT",
+      description: "Arsenal secured a last-gasp victory over Chelsea thanks to a stoppage-time winner.",
     });
+  });
+
+  it("defaults the description to an empty string when absent", () => {
+    const feedWithoutDescription = `<?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0"><channel>
+        <item>
+          <title>Headline with no description</title>
+          <link>https://www.bbc.co.uk/sport/football/99999999</link>
+          <pubDate>Wed, 01 Jul 2026 09:00:00 GMT</pubDate>
+        </item>
+      </channel></rss>`;
+
+    const articles = parseFeed(feedWithoutDescription);
+
+    expect(articles[0]?.description).toBe("");
   });
 
   it("unescapes HTML entities in the title", () => {

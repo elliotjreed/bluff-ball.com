@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import { generateTopics } from "./ai";
+import { generateTopics, type GeneratedTopic } from "./ai";
+import { fetchArticleBody } from "./articleBody";
 import { chunk, INGESTION_BATCH_SIZE } from "./ingestionBatch";
 import { phrasesRouter } from "./routes/phrases";
 import { fetchFeed, parseFeed } from "./rss";
 import { addTopics, getProcessedGuids, markProcessed } from "./storage";
-import type { BluffTopic } from "./types";
+import type { ArticleWithBody, BluffTopic } from "./types";
 
 export const app = new Hono<{ Bindings: Env }>();
 
@@ -21,35 +22,64 @@ export async function runIngestion(env: Env): Promise<void> {
     return;
   }
 
-  const generated = new Map<string, string[]>();
+  const articlesWithBody: ArticleWithBody[] = [];
 
-  for (const batch of chunk(newArticles, INGESTION_BATCH_SIZE)) {
-    const batchResults = await generateTopics(batch, {
-      apiKey: env.ANTHROPIC_API_KEY,
-      model: env.ANTHROPIC_MODEL,
-    });
+  for (const article of newArticles) {
+    let body = "";
 
-    for (const [guid, phrases] of batchResults) {
-      generated.set(guid, phrases);
+    try {
+      body = await fetchArticleBody(article.link);
+    } catch (error) {
+      console.warn(
+        `Bluffball: could not fetch article body for ${article.link}, falling back to headline only:`,
+        error,
+      );
+    }
+
+    articlesWithBody.push({ ...article, body });
+  }
+
+  const generated = new Map<string, GeneratedTopic>();
+
+  for (const batch of chunk(articlesWithBody, INGESTION_BATCH_SIZE)) {
+    try {
+      const batchResults = await generateTopics(batch, {
+        apiKey: env.ANTHROPIC_API_KEY,
+        model: env.ANTHROPIC_MODEL,
+      });
+
+      for (const [guid, generatedTopic] of batchResults) {
+        generated.set(guid, generatedTopic);
+      }
+    } catch (error) {
+      console.warn(
+        `Bluffball: a batch of ${batch.length} article(s) failed to generate, they will be retried next run:`,
+        error,
+      );
     }
   }
 
   const generatedAt = new Date().toISOString();
   const newTopics: BluffTopic[] = newArticles
     .filter((article) => generated.has(article.guid))
-    .map((article) => ({
-      id: article.guid,
-      headline: article.title,
-      link: article.link,
-      pubDate: article.pubDate,
-      generatedAt,
-      phrases: generated.get(article.guid) as string[],
-    }));
+    .map((article) => {
+      const generatedTopic = generated.get(article.guid) as GeneratedTopic;
+
+      return {
+        id: article.guid,
+        headline: article.title,
+        summary: generatedTopic.summary,
+        link: article.link,
+        pubDate: article.pubDate,
+        generatedAt,
+        phrases: generatedTopic.phrases,
+      };
+    });
 
   await addTopics(env.BLUFFBALL_KV, newTopics);
   await markProcessed(
     env.BLUFFBALL_KV,
-    newArticles.map((article) => article.guid),
+    newArticles.filter((article) => generated.has(article.guid)).map((article) => article.guid),
   );
 }
 

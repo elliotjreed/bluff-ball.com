@@ -6,58 +6,91 @@
     <title>Bluffball.com :: Sound Like You Know Football</title>
     <meta
       name="description"
+      content="Did you see that ludicrous display last night? Ready-made football phrases so you can bluff your way through any conversation about the beautiful game."
+    />
+    <link rel="canonical" href="https://bluff-ball.com/" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="BluffBall" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bluffball.com" />
+    <meta property="og:title" content="Bluffball.com :: Sound Like You Know Football" />
+    <meta
+      property="og:description"
       content="Ready-made football phrases so you can bluff your way through any conversation about the beautiful game."
     />
+    <meta property="og:url" content="https://bluff-ball.com/" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://bluff-ball.com/bluffball.png" />
+    <meta property="og:image:width" content="1015" />
+    <meta property="og:image:height" content="1015" />
+    <meta property="og:image:alt" content="The grinning Bluffball football mascot" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Bluffball.com :: Sound Like You Know Football" />
+    <meta
+      name="twitter:description"
+      content="Ready-made football phrases so you can bluff your way through any conversation about the beautiful game."
+    />
+    <meta name="twitter:image" content="https://bluff-ball.com/bluffball.png" />
+    <meta name="twitter:image:alt" content="The grinning Bluffball football mascot" />
+
     <link rel="stylesheet" href="/styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "bluff-ball.com",
+        "alternateName": "Bluffball",
+        "url": "https://bluff-ball.com/",
+        "description": "Did you see that ludicrous display last night? Ready-made football phrases so you can bluff your way through any conversation about the beautiful game.",
+        "inLanguage": "en-GB",
+        "image": "https://bluff-ball.com/bluffball.png"
+      }
+    </script>
   </head>
   <body>
     <div class="page">
       <header class="masthead">
         <div class="logo">
           <span class="logo-icon" aria-hidden="true">
-            <svg viewBox="0 0 100 100" width="56" height="56">
-              <circle cx="50" cy="50" r="46" fill="#fdfdfd" stroke="#1a1a1a" stroke-width="4" />
-              <path
-                d="M50 12 L62 26 L58 42 L42 42 L38 26 Z"
-                fill="#1a1a1a"
-                stroke="#1a1a1a"
-                stroke-width="2"
-              />
-              <circle cx="50" cy="50" r="6" fill="#1a1a1a" />
-              <circle cx="30" cy="42" r="7" fill="#ffffff" stroke="#1a1a1a" stroke-width="3" />
-              <circle cx="30" cy="42" r="2.2" fill="#1a1a1a" />
-              <circle cx="72" cy="42" r="7" fill="#ffffff" stroke="#1a1a1a" stroke-width="3" />
-              <circle cx="72" cy="42" r="2.2" fill="#1a1a1a" />
-              <path d="M42 70 Q50 78 58 70" stroke="#1a1a1a" stroke-width="3" fill="none" />
-            </svg>
+            <img src="/bluffball.png" width="56" height="56" alt="" />
           </span>
-          <h1>BLUFFBALL<span class="tld">.COM</span></h1>
+          <h1>BLUFF-BALL<span class="tld">.COM</span></h1>
         </div>
         <p class="tagline">
           Sound like you know football. You don't have to watch a single match.
         </p>
       </header>
 
-      <nav class="topnav" aria-label="Site sections">
-        <span class="nav-item">Today's Top Topics</span>
-        <span class="nav-item">Pronunciation Guide</span>
-        <span class="nav-item">Updates To Your Mobile</span>
-      </nav>
-
       <section class="match-menu">
-        <label for="match-select">Pick a recent story:</label>
-        <select id="match-select">
-          <option value="">Loading recent stories&hellip;</option>
-        </select>
+        <div class="story-dropdown">
+          <button
+            type="button"
+            class="story-dropdown-trigger"
+            id="story-dropdown-trigger"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Pick a recent football news item"
+          >
+            <span class="story-dropdown-trigger-text">Loading recent stories&hellip;</span>
+          </button>
+          <ul
+            class="story-dropdown-list"
+            id="story-dropdown-list"
+            role="listbox"
+            aria-labelledby="story-dropdown-label"
+            hidden
+          ></ul>
+        </div>
       </section>
 
       <main class="chat-window">
-        <div class="chat-window-titlebar">
-          <span class="chat-window-buttons" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-          <span class="chat-window-title">latest_bluffs.exe</span>
-        </div>
         <div class="chat-scroll" id="phrase-list" aria-live="polite">
           <p class="loading">Fetching today's ludicrous displays&hellip;</p>
         </div>
@@ -68,47 +101,16 @@
           You are visitor number <span id="hit-count">------</span>
         </p>
         <p class="badge">Best viewed at 800&times;600 in Netscape Navigator</p>
-        <p class="disclaimer">
-          A parody site inspired by <em>The IT Crowd</em>. Phrases are generated hourly from real
-          BBC Sport headlines and are not, in any sense, informed opinions. Not affiliated with
-          the BBC.
-        </p>
+        <p><small><a href="https://www.elliotjreed.com?utm_source=bluff-ball.com">www.elliotjreed.com</a></small></p>
       </footer>
     </div>
 
     <template id="avatar-head">
-      <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true">
-        <circle cx="50" cy="55" r="38" fill="#f2d3ae" stroke="#1a1a1a" stroke-width="3" />
-        <path
-          d="M14 46 Q20 8 50 8 Q80 8 86 46 Q70 34 50 34 Q30 34 14 46 Z"
-          fill="#3a2a1a"
-          stroke="#1a1a1a"
-          stroke-width="3"
-        />
-        <circle cx="34" cy="56" r="9" fill="#ffffff" stroke="#1a1a1a" stroke-width="3" />
-        <circle cx="34" cy="56" r="3" fill="#1a1a1a" />
-        <circle cx="66" cy="56" r="9" fill="#ffffff" stroke="#1a1a1a" stroke-width="3" />
-        <circle cx="66" cy="56" r="3" fill="#1a1a1a" />
-        <line x1="43" y1="56" x2="57" y2="56" stroke="#1a1a1a" stroke-width="3" />
-        <path d="M40 80 Q50 86 60 80" stroke="#1a1a1a" stroke-width="3" fill="none" />
-      </svg>
+      <img src="/avatar.png" width="40" height="40" alt="A person's face avatar" />
     </template>
 
     <template id="avatar-ball">
-      <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true">
-        <circle cx="50" cy="50" r="42" fill="#fdfdfd" stroke="#1a1a1a" stroke-width="3" />
-        <path
-          d="M50 16 L62 28 L58 42 L42 42 L38 28 Z"
-          fill="#1a1a1a"
-          stroke="#1a1a1a"
-          stroke-width="2"
-        />
-        <circle cx="24" cy="40" r="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.5" />
-        <circle cx="24" cy="40" r="1.8" fill="#1a1a1a" />
-        <circle cx="76" cy="40" r="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.5" />
-        <circle cx="76" cy="40" r="1.8" fill="#1a1a1a" />
-        <path d="M38 66 Q50 76 62 66" stroke="#1a1a1a" stroke-width="3" fill="none" />
-      </svg>
+      <img src="/bluffball.png" width="40" height="40" alt="A grinning football face avatar" />
     </template>
 
     <script src="/app.js" defer></script>

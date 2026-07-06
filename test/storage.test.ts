@@ -13,6 +13,7 @@ function makeTopic(id: string): BluffTopic {
   return {
     id,
     headline: `Headline for ${id}`,
+    summary: `Summary for ${id}`,
     link: `https://example.com/${id}`,
     pubDate: "Wed, 01 Jul 2026 11:30:00 GMT",
     generatedAt: "2026-07-01T12:00:00.000Z",
