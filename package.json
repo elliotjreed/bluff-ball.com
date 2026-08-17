@@ -1,5 +1,5 @@
 {
-  "name": "bluff-ball.com",
+  "name": "Bluff-Ball.com",
   "version": "1.0.0",
   "private": true,
   "description": "A retro early-2000s website that turns real BBC football headlines into comically stereotypical bluffing phrases.",
@@ -14,15 +14,15 @@
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.110.0",
-    "fast-xml-parser": "^5.9.3",
-    "hono": "^4.12.28"
+    "@anthropic-ai/sdk": "^0.117.1",
+    "fast-xml-parser": "^5.11.0",
+    "hono": "^4.13.2"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.18.0",
-    "@types/node": "^26.1.0",
+    "@cloudflare/vitest-pool-workers": "^0.21.3",
+    "@types/node": "^26.2.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10",
-    "wrangler": "^4.107.0"
+    "wrangler": "^4.123.0"
   }
 }

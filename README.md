@@ -6,14 +6,14 @@ Runs entirely on a single Cloudflare Worker: an hourly cron job polls the [BBC S
 
 ## Prerequisites
 
-- Node.js 22+
+- [Bun](https://bun.sh) 1.3+
 - A Cloudflare account
 - An [Anthropic API key](https://console.anthropic.com/)
 
 ## Local development
 
 ```bash
-npm install
+bun install
 ```
 
 Create a `.dev.vars` file (git-ignored) with your Anthropic API key:
@@ -25,18 +25,18 @@ ANTHROPIC_API_KEY="sk-ant-..."
 Run the tests:
 
 ```bash
-npm test
+bun run test
 ```
 
 Start the dev server:
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 Visit `http://localhost:8787`. With an empty KV store, the phrase panel falls back to a handful of seed phrases (including the three classics from the show).
 
-Scheduled Workers don't run automatically in local dev. To manually trigger the hourly ingestion job (fetch RSS → generate phrases → store in KV) while `npm run dev` is running:
+Scheduled Workers don't run automatically in local dev. To manually trigger the hourly ingestion job (fetch RSS → generate phrases → store in KV) while `bun run dev` is running:
 
 ```bash
 curl "http://localhost:8787/cdn-cgi/handler/scheduled"
@@ -47,25 +47,25 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled"
 1. **Log in to Wrangler** (if you haven't already):
 
    ```bash
-   npx wrangler login
+   bunx wrangler login
    ```
 
 2. **Create the KV namespace** and copy the returned ID into `kv_namespaces[0].id` in `wrangler.jsonc`:
 
    ```bash
-   npx wrangler kv namespace create BLUFFBALL_KV
+   bunx wrangler kv namespace create BLUFFBALL_KV
    ```
 
 3. **Set the Anthropic API key as a Worker secret** (this is separate from `.dev.vars`, which is local-only):
 
    ```bash
-   npx wrangler secret put ANTHROPIC_API_KEY
+   bunx wrangler secret put ANTHROPIC_API_KEY
    ```
 
 4. **Deploy:**
 
    ```bash
-   npm run deploy
+   bun run deploy
    ```
 
 The hourly cron trigger (`0 * * * *`, configured in `wrangler.jsonc`) starts running automatically once deployed — no further setup needed. The first cron run populates KV; until then, the site serves the seed phrases.
